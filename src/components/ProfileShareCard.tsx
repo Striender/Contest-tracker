@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import {
   CheckCircle2,
-  ExternalLink,
   Flame,
   Sparkles,
   Trophy,
@@ -172,41 +171,37 @@ export function ProfileShareCard({ config, data }: ProfileShareCardProps) {
         </div>
       </div>
 
-      {/* You Can Find Me Section */}
+      {/* You Can Find Me Section (Clickable Icons Row) */}
       {(codingLinks.length > 0 || linkedinHref) && (
-        <div className="mt-6 flex flex-col gap-3">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-            You can find me
+        <div className="mt-6 flex flex-col items-center gap-3 rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-4 dark:border-zinc-800 dark:bg-zinc-950/60">
+          <h3 className="text-xs font-semibold tracking-wide text-zinc-500 dark:text-zinc-400">
+            You can find me on ...
           </h3>
-          <div className="flex flex-wrap gap-2.5">
-            {codingLinks.map((item) => {
-              const meta = PLATFORM_META[item.platform];
-              return (
-                <a
-                  key={item.platform}
-                  href={item.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition-transform hover:-translate-y-0.5 ${meta.badgeClass}`}
-                >
-                  <PlatformLogo platform={item.platform} size={16} />
-                  <span>{item.platform}</span>
-                  <span className="font-mono opacity-80">@{item.handle}</span>
-                  <ExternalLink className="h-3 w-3 opacity-70" />
-                </a>
-              );
-            })}
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            {codingLinks.map((item) => (
+              <a
+                key={item.platform}
+                href={item.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={`${item.platform} (@${item.handle})`}
+                aria-label={`${item.platform} profile`}
+                className="flex h-10 w-10 items-center justify-center rounded-xl border border-transparent transition-transform hover:scale-110 hover:border-zinc-200 hover:bg-white dark:hover:border-zinc-700 dark:hover:bg-zinc-900"
+              >
+                <PlatformLogo platform={item.platform} size={26} />
+              </a>
+            ))}
 
             {linkedinHref && (
               <a
                 href={linkedinHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-xl border border-[#0A66C2]/35 bg-[#0A66C2]/10 px-3 py-2 text-xs font-semibold text-[#0A66C2] transition-transform hover:-translate-y-0.5 dark:text-sky-300"
+                title="LinkedIn Profile"
+                aria-label="LinkedIn profile"
+                className="flex h-10 w-10 items-center justify-center rounded-xl border border-transparent transition-transform hover:scale-110 hover:border-zinc-200 hover:bg-white dark:hover:border-zinc-700 dark:hover:bg-zinc-900"
               >
-                <PlatformLogo platform="LinkedIn" size={16} />
-                <span>LinkedIn</span>
-                <ExternalLink className="h-3 w-3 opacity-70" />
+                <PlatformLogo platform="LinkedIn" size={26} />
               </a>
             )}
           </div>
