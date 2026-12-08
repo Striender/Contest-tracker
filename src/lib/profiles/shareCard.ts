@@ -4,6 +4,7 @@ export interface ShareCardConfig {
   username: string;
   displayName?: string;
   avatarUrl?: string;
+  aboutMe?: string;
   linkedinUrl?: string;
   otherTitle?: string;
   otherContent?: string;
@@ -61,6 +62,7 @@ export function encodeShareCardPayload(config: ShareCardConfig): string {
     u: config.username.trim(),
     n: config.displayName?.trim() || undefined,
     a: config.avatarUrl?.trim() || undefined,
+    ab: config.aboutMe?.trim() || undefined,
     l: config.linkedinUrl?.trim() || undefined,
     ot: config.otherTitle?.trim() || undefined,
     oc: config.otherContent?.trim() || undefined,
@@ -90,6 +92,7 @@ export function decodeShareCardSearchParams(
         u?: string;
         n?: string;
         a?: string;
+        ab?: string;
         l?: string;
         ot?: string;
         oc?: string;
@@ -108,6 +111,7 @@ export function decodeShareCardSearchParams(
         username: (parsed.u ?? '').trim(),
         displayName: parsed.n?.trim(),
         avatarUrl: parsed.a?.trim(),
+        aboutMe: parsed.ab?.trim(),
         linkedinUrl: parsed.l?.trim(),
         otherTitle: parsed.ot?.trim(),
         otherContent: parsed.oc?.trim(),
@@ -142,6 +146,7 @@ export function decodeShareCardSearchParams(
     username: getOne('username').trim() || getOne('u').trim(),
     displayName: getOne('name').trim() || undefined,
     avatarUrl: getOne('img').trim() || undefined,
+    aboutMe: getOne('about').trim() || undefined,
     linkedinUrl: getOne('li').trim() || undefined,
     otherTitle: getOne('otherTitle').trim() || undefined,
     otherContent: getOne('otherText').trim() || undefined,

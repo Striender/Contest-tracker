@@ -118,6 +118,12 @@ export function ProfileShareCard({ config, data }: ProfileShareCardProps) {
         </span>
       </div>
 
+      {config.aboutMe?.trim() && (
+        <p className="mt-4 text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
+          {config.aboutMe.trim()}
+        </p>
+      )}
+
       {/* Core Metrics Row: Questions Solved · Active Days · Highest Rating */}
       <div className="mt-6 grid gap-3 sm:grid-cols-3">
         <div className="flex flex-col justify-between rounded-2xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-950/70">

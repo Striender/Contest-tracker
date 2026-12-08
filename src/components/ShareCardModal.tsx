@@ -14,6 +14,7 @@ export interface ShareCardMeta {
   username: string;
   displayName: string;
   avatarUrl: string;
+  aboutMe: string;
   linkedinUrl: string;
   otherTitle: string;
   otherContent: string;
@@ -55,6 +56,7 @@ export function ShareCardModal({
         meta.avatarUrl.trim() ||
         okProfiles.find((p) => p.avatarUrl)?.avatarUrl ||
         '',
+      aboutMe: meta.aboutMe.trim(),
       linkedinUrl: meta.linkedinUrl.trim(),
       otherTitle: meta.otherTitle.trim(),
       otherContent: meta.otherContent.trim(),
@@ -165,6 +167,21 @@ export function ShareCardModal({
                   onChangeMeta({ ...meta, avatarUrl: e.target.value })
                 }
                 placeholder="Auto-uses platform avatar if blank"
+                className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs text-zinc-900 focus:border-amber-500/60 focus:outline-none dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
+              />
+            </label>
+
+            <label className="flex flex-col gap-1 text-xs">
+              <span className="font-semibold text-zinc-700 dark:text-zinc-300">
+                About Me
+              </span>
+              <textarea
+                rows={2}
+                value={meta.aboutMe}
+                onChange={(e) =>
+                  onChangeMeta({ ...meta, aboutMe: e.target.value })
+                }
+                placeholder="Short bio about yourself..."
                 className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs text-zinc-900 focus:border-amber-500/60 focus:outline-none dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
               />
             </label>

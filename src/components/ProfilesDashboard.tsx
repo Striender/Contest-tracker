@@ -31,6 +31,7 @@ const EMPTY_SHARE_META: ShareCardMeta = {
   username: '',
   displayName: '',
   avatarUrl: '',
+  aboutMe: '',
   linkedinUrl: '',
   otherTitle: '',
   otherContent: '',
@@ -140,6 +141,7 @@ export function ProfilesDashboard() {
             username: typeof parsedMeta.username === 'string' ? parsedMeta.username : '',
             displayName: typeof parsedMeta.displayName === 'string' ? parsedMeta.displayName : '',
             avatarUrl: typeof parsedMeta.avatarUrl === 'string' ? parsedMeta.avatarUrl : '',
+            aboutMe: typeof parsedMeta.aboutMe === 'string' ? parsedMeta.aboutMe : '',
             linkedinUrl: typeof parsedMeta.linkedinUrl === 'string' ? parsedMeta.linkedinUrl : '',
             otherTitle: typeof parsedMeta.otherTitle === 'string' ? parsedMeta.otherTitle : '',
             otherContent: typeof parsedMeta.otherContent === 'string' ? parsedMeta.otherContent : '',
@@ -395,18 +397,32 @@ export function ProfilesDashboard() {
               <div className="flex items-center gap-3.5">
                 <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-xl font-bold text-zinc-950 shadow-sm">
                   {(
-                    data.profiles.find((p) => p.ok)?.handle?.[0] ?? 'C'
+                    shareMeta.displayName.trim()?.[0] ||
+                    shareMeta.username.trim()?.[0] ||
+                    data.profiles.find((p) => p.ok)?.handle?.[0] ||
+                    'C'
                   ).toUpperCase()}
                 </div>
                 <div className="min-w-0">
                   <h2 className="truncate text-base font-bold text-zinc-900 dark:text-white">
-                    {data.profiles.find((p) => p.ok && p.displayName)?.displayName ||
+                    {shareMeta.displayName.trim() ||
+                      data.profiles.find((p) => p.ok && p.displayName)?.displayName ||
                       'Competitive Coder'}
                   </h2>
                   <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                    {summary.connectedCount} active platforms linked
+                    @{shareMeta.username.trim() || data.profiles.find((p) => p.ok)?.handle || 'coder'} · {summary.connectedCount} platforms
                   </p>
                 </div>
+              </div>
+
+              <div className="mt-4 rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-xs dark:border-zinc-800 dark:bg-zinc-950/70">
+                <span className="block text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+                  About Me
+                </span>
+                <p className="mt-1 leading-relaxed text-zinc-600 dark:text-zinc-300">
+                  {shareMeta.aboutMe.trim() ||
+                    'Click "Edit Profile & Share Card" below to add your About Me, photo, and LinkedIn.'}
+                </p>
               </div>
 
               {/* Hero Stat Pill */}
@@ -445,7 +461,7 @@ export function ProfilesDashboard() {
                 className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-3 py-2 text-xs font-semibold text-zinc-950 transition-colors hover:bg-amber-400"
               >
                 <Share2 className="h-3.5 w-3.5" />
-                Generate Shareable Card Link
+                Edit Profile &amp; Share Card
               </button>
 
               {/* Linked Handles List */}
