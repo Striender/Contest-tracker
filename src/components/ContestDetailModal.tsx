@@ -21,7 +21,7 @@ import {
   formatUtcDateTime,
 } from '@/lib/contests/calendar';
 import { getContestStatus } from '@/lib/contests/helpers';
-import { PLATFORM_META } from '@/lib/contests/platforms';
+import { getPlatformMeta } from '@/lib/contests/platforms';
 import { Contest } from '@/lib/contests/types';
 
 interface ContestDetailModalProps {
@@ -49,7 +49,7 @@ export function ContestDetailModal({
 
   if (!contest) return null;
 
-  const meta = PLATFORM_META[contest.platform];
+  const meta = getPlatformMeta(contest.platform);
   const status = getContestStatus(contest, nowSec);
   const googleCalUrl = buildGoogleCalendarUrl(contest);
   const startLabel = timeZone

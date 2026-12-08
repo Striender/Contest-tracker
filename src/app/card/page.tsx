@@ -18,9 +18,26 @@ export async function generateMetadata({
   const config = decodeShareCardSearchParams(params);
   const name = config.displayName || config.username || 'Developer';
 
+  const query = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) {
+    const first = Array.isArray(v) ? v[0] : v;
+    if (first) query.set(k, first);
+  }
+  const ogUrl = `/api/card/og${query.toString() ? `?${query.toString()}` : ''}`;
+
   return {
-    title: `${name} · CodePulse Profile Card`,
+    title: `${name} · SyncCP Profile Card`,
     description: `Coding profile card for @${config.username || name}: questions solved, active days, highest rating, and coding links.`,
+    openGraph: {
+      title: `${name} · SyncCP Profile Card`,
+      description: `Questions solved, active days, highest rating & coding links for @${config.username || name}.`,
+      images: [{ url: ogUrl, width: 1200, height: 630 }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${name} · SyncCP Profile Card`,
+      images: [ogUrl],
+    },
   };
 }
 
@@ -51,7 +68,7 @@ async function ShareCardShell({
           className="inline-flex items-center gap-2 text-xs font-semibold text-amber-600 hover:underline dark:text-amber-400"
         >
           <Code2 className="h-4 w-4" />
-          Build your own CodePulse Card
+          Build your own SyncCP Card
         </Link>
       </div>
 

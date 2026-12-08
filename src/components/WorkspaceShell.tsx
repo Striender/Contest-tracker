@@ -5,7 +5,6 @@ import { usePathname } from 'next/navigation';
 import {
   CalendarDays,
   CalendarPlus,
-  Code2,
   Menu,
   Moon,
   Radio,
@@ -14,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { ReactNode, useState } from 'react';
+import { SyncCPLogo } from './SyncCPLogo';
 import { useTheme } from './ThemeProvider';
 
 interface WorkspaceShellProps {
@@ -49,12 +49,10 @@ export function WorkspaceShell({
           onClick={() => setMobileOpen(false)}
           className="flex items-center gap-3 px-1.5"
         >
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-zinc-950 shadow-sm shadow-amber-500/25">
-            <Code2 className="h-5 w-5 stroke-[2.25]" />
-          </div>
+          <SyncCPLogo size={36} />
           <div>
             <span className="block text-base font-bold tracking-tight text-zinc-900 dark:text-white">
-              CodePulse
+              SyncCP
             </span>
             <span className="block text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
               CP &amp; DSA Workspace
@@ -99,7 +97,7 @@ export function WorkspaceShell({
             }`}
           >
             <UserCheck className="h-4 w-4" />
-            Profile Tracker
+            Profile
           </Link>
 
           {onOpenCalendarConnector ? (

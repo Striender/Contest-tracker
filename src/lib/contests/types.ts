@@ -17,15 +17,18 @@ export const ALL_PLATFORMS: Platform[] = [
 
 export type ContestStatus = 'live' | 'upcoming' | 'past';
 
+export type ContestPlatform = Platform | (string & {});
+
 export interface Contest {
   id: string;
-  platform: Platform;
+  platform: ContestPlatform;
   title: string;
   startTimeUtc: number; // Unix epoch seconds
   durationSeconds: number;
   endTimeUtc: number; // Unix epoch seconds
   url: string;
   phase?: string;
+  isCustom?: boolean;
 }
 
 export interface PlatformSyncStatus {

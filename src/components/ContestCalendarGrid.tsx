@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { PLATFORM_META } from '@/lib/contests/platforms';
+import { getPlatformMeta } from '@/lib/contests/platforms';
 import { Contest } from '@/lib/contests/types';
 
 interface ContestCalendarGridProps {
@@ -218,7 +218,7 @@ export function ContestCalendarGrid({
 
               <div className="flex flex-col gap-1">
                 {dayContests.slice(0, 3).map((contest) => {
-                  const meta = PLATFORM_META[contest.platform];
+                  const meta = getPlatformMeta(contest.platform);
                   return (
                     <button
                       key={contest.id}

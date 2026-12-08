@@ -10,6 +10,7 @@ import {
   ExternalLink,
   Loader2,
   Radio,
+  Trash2,
 } from 'lucide-react';
 import {
   buildGoogleCalendarUrl,
@@ -20,7 +21,7 @@ import {
   formatUtcDateTime,
 } from '@/lib/contests/calendar';
 import { getContestStatus } from '@/lib/contests/helpers';
-import { PLATFORM_META } from '@/lib/contests/platforms';
+import { getPlatformMeta } from '@/lib/contests/platforms';
 import { Contest } from '@/lib/contests/types';
 
 interface ContestCardProps {
@@ -30,6 +31,7 @@ interface ContestCardProps {
   isBookmarked: boolean;
   onToggleBookmark: (id: string) => void;
   googleConnected?: boolean;
+  onDeleteCustom?: (id: string) => void;
 }
 
 export function ContestCard({
@@ -39,12 +41,13 @@ export function ContestCard({
   isBookmarked,
   onToggleBookmark,
   googleConnected = false,
+  onDeleteCustom,
 }: ContestCardProps) {
   const [pushStatus, setPushStatus] = useState<'idle' | 'loading' | 'added'>(
     'idle'
   );
   const status = getContestStatus(contest, nowSec);
-  const meta = PLATFORM_META[contest.platform];
+  const meta = getPlatformMeta(contest.platform);
   const googleCalUrl = buildGoogleCalendarUrl(contest);
 
   const handleDirectGoogleAdd = async () => {
@@ -121,22 +124,36 @@ export function ContestCard({
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={() => onToggleBookmark(contest.id)}
-            aria-label={isBookmarked ? 'Remove bookmark' : 'Bookmark contest'}
-            title={isBookmarked ? 'Remove bookmark' : 'Bookmark contest'}
-            className={`rounded-lg border p-1.5 transition-colors ${
-              isBookmarked
-                ? 'border-amber-500/40 bg-amber-500/15 text-amber-600 dark:text-amber-300'
-                : 'border-zinc-200 bg-zinc-50 text-zinc-500 hover:border-zinc-300 hover:text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:border-zinc-700 dark:hover:text-zinc-200'
-            }`}
-          >
-            <Bookmark
-              className="h-4 w-4"
-              fill={isBookmarked ? 'currentColor' : 'none'}
-            />
-          </button>
+          <div className="flex items-center gap-1.5">
+            {contest.isCustom && onDeleteCustom && (
+              <button
+                type="button"
+                onClick={() => onDeleteCustom(contest.id)}
+                aria-label="Delete custom contest"
+                title="Delete custom contest"
+                className="rounded-lg border border-zinc-200 bg-zinc-50 p-1.5 text-zinc-500 transition-colors hover:border-red-300 hover:text-red-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:border-red-500/40 dark:hover:text-red-400"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => onToggleBookmark(contest.id)}
+              aria-label={isBookmarked ? 'Remove bookmark' : 'Bookmark contest'}
+              title={isBookmarked ? 'Remove bookmark' : 'Bookmark contest'}
+              className={`rounded-lg border p-1.5 transition-colors ${
+                isBookmarked
+                  ? 'border-amber-500/40 bg-amber-500/15 text-amber-600 dark:text-amber-300'
+                  : 'border-zinc-200 bg-zinc-50 text-zinc-500 hover:border-zinc-300 hover:text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:border-zinc-700 dark:hover:text-zinc-200'
+              }`}
+            >
+              <Bookmark
+                className="h-4 w-4"
+                fill={isBookmarked ? 'currentColor' : 'none'}
+              />
+            </button>
+          </div>
         </div>
 
         {/* Title */}

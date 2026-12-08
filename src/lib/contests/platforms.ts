@@ -78,3 +78,31 @@ export const PLATFORM_META: Record<Platform, PlatformMeta> = {
     barClass: 'bg-green-600 dark:bg-lime-400',
   },
 };
+
+const CUSTOM_PLATFORM_META: PlatformMeta = {
+  shortCode: 'EXT',
+  homeUrl: '#',
+  badgeClass:
+    'bg-violet-100 text-violet-800 border-violet-300 dark:bg-violet-950/60 dark:text-violet-300 dark:border-violet-700/60',
+  chipClass:
+    'bg-violet-100/90 text-violet-800 border-violet-300 hover:bg-violet-200 dark:bg-violet-950/70 dark:text-violet-300 dark:border-violet-700/50 dark:hover:bg-violet-900/70',
+  dotClass: 'bg-violet-500 dark:bg-violet-400',
+  accentBorderClass: 'hover:border-violet-500/50',
+  barClass: 'bg-violet-500 dark:bg-violet-400',
+};
+
+export function getPlatformMeta(platform: string): PlatformMeta {
+  if (Object.prototype.hasOwnProperty.call(PLATFORM_META, platform)) {
+    return PLATFORM_META[platform as Platform];
+  }
+  const clean = platform.trim();
+  const shortCode =
+    clean
+      .replace(/[^A-Za-z0-9]/g, '')
+      .slice(0, 3)
+      .toUpperCase() || 'EXT';
+  return {
+    ...CUSTOM_PLATFORM_META,
+    shortCode,
+  };
+}

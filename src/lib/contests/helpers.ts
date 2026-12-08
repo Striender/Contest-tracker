@@ -1,4 +1,4 @@
-import { Contest, ContestStatus, Platform } from './types';
+import { Contest, ContestPlatform, ContestStatus } from './types';
 
 const DEFAULT_TIMEOUT_MS = 9000;
 const PAST_WINDOW_SECONDS = 14 * 24 * 60 * 60; // Keep last 14 days of past contests
@@ -75,7 +75,7 @@ export function parseDurationStringToSeconds(raw: string): number {
 
 export function normalizeContest(input: {
   id: string;
-  platform: Platform;
+  platform: ContestPlatform;
   title: string;
   startTimeUtc: number;
   durationSeconds: number;

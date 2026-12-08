@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
   }
 
   if (platformsParam) {
-    const requested = new Set(
+    const requested = new Set<string>(
       platformsParam
         .split(',')
         .map((p) => p.trim())

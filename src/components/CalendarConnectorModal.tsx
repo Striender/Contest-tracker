@@ -53,7 +53,7 @@ export function CalendarConnectorModal({
 
   const matchingContests = useMemo(() => {
     const bookmarkSet = new Set(bookmarkedIds);
-    const platformSet = new Set(selectedPlatforms);
+    const platformSet = new Set<string>(selectedPlatforms);
     return contests.filter((c) => {
       if (getContestStatus(c, nowSec) === 'past') return false;
       if (!platformSet.has(c.platform)) return false;

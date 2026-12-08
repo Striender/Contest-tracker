@@ -11,6 +11,7 @@ import {
   Database,
   Globe,
   LayoutGrid,
+  Plus,
   RefreshCw,
   Search,
   SplitSquareHorizontal,
@@ -18,13 +19,13 @@ import {
 } from 'lucide-react';
 import { formatRelativeAge } from '@/lib/contests/calendar';
 import { getContestStatus } from '@/lib/contests/helpers';
-import { PLATFORM_META } from '@/lib/contests/platforms';
+import { getPlatformMeta } from '@/lib/contests/platforms';
 import {
   ALL_PLATFORMS,
   Contest,
   ContestFeedPayload,
-  Platform,
 } from '@/lib/contests/types';
+import { AddContestModal } from './AddContestModal';
 import { CalendarConnectorModal } from './CalendarConnectorModal';
 import { ContestCalendarGrid } from './ContestCalendarGrid';
 import { ContestCard } from './ContestCard';
@@ -37,8 +38,42 @@ type ViewMode = 'split' | 'calendar' | 'cards';
 
 const BOOKMARKS_STORAGE_KEY = 'contest-tracker:bookmarks:v1';
 const BOOKMARKS_EVENT = 'contest-tracker:bookmarks-updated';
+const CUSTOM_CONTESTS_STORAGE_KEY = 'synccp:custom-contests:v1';
+const CUSTOM_CONTESTS_EVENT = 'synccp:custom-contests-updated';
 const EMPTY_BOOKMARKS: string[] = [];
+const EMPTY_CUSTOM_CONTESTS: Contest[] = [];
 const noopSubscribe = () => () => {};
+
+let lastCustomRaw: string | null = null;
+let lastCustomParsed: Contest[] = EMPTY_CUSTOM_CONTESTS;
+
+function subscribeCustomContests(callback: () => void): () => void {
+  window.addEventListener('storage', callback);
+  window.addEventListener(CUSTOM_CONTESTS_EVENT, callback);
+  return () => {
+    window.removeEventListener('storage', callback);
+    window.removeEventListener(CUSTOM_CONTESTS_EVENT, callback);
+  };
+}
+
+function getCustomContestsSnapshot(): Contest[] {
+  try {
+    const raw = window.localStorage.getItem(CUSTOM_CONTESTS_STORAGE_KEY);
+    if (raw === lastCustomRaw) return lastCustomParsed;
+    lastCustomRaw = raw;
+    if (!raw) {
+      lastCustomParsed = EMPTY_CUSTOM_CONTESTS;
+      return lastCustomParsed;
+    }
+    const parsed = JSON.parse(raw);
+    lastCustomParsed = Array.isArray(parsed)
+      ? (parsed as Contest[])
+      : EMPTY_CUSTOM_CONTESTS;
+    return lastCustomParsed;
+  } catch {
+    return EMPTY_CUSTOM_CONTESTS;
+  }
+}
 
 let lastBookmarksRaw: string | null = null;
 let lastBookmarksParsed: string[] = EMPTY_BOOKMARKS;
@@ -100,15 +135,21 @@ export function ContestTrackerDashboard({
     getBookmarksSnapshot,
     () => EMPTY_BOOKMARKS
   );
+  const customContests = useSyncExternalStore(
+    subscribeCustomContests,
+    getCustomContestsSnapshot,
+    () => EMPTY_CUSTOM_CONTESTS
+  );
 
   const [viewMode, setViewMode] = useState<ViewMode>('split');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('upcoming');
-  const [selectedPlatform, setSelectedPlatform] = useState<Platform | 'all'>('all');
+  const [selectedPlatform, setSelectedPlatform] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortMode, setSortMode] = useState<SortMode>('start_asc');
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [showPipelinePanel, setShowPipelinePanel] = useState(false);
   const [showCalendarModal, setShowCalendarModal] = useState(false);
+  const [showAddContestModal, setShowAddContestModal] = useState(false);
   const [selectedContest, setSelectedContest] = useState<Contest | null>(null);
   const [googleStatus, setGoogleStatus] = useState<{
     configured: boolean;
@@ -172,6 +213,48 @@ export function ContestTrackerDashboard({
     }
   };
 
+  const handleAddCustomContest = (contest: Contest) => {
+    const next = [...customContests, contest];
+    try {
+      window.localStorage.setItem(
+        CUSTOM_CONTESTS_STORAGE_KEY,
+        JSON.stringify(next)
+      );
+      window.dispatchEvent(new Event(CUSTOM_CONTESTS_EVENT));
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
+  const handleDeleteCustomContest = (id: string) => {
+    const next = customContests.filter((c) => c.id !== id);
+    try {
+      window.localStorage.setItem(
+        CUSTOM_CONTESTS_STORAGE_KEY,
+        JSON.stringify(next)
+      );
+      window.dispatchEvent(new Event(CUSTOM_CONTESTS_EVENT));
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
+  const allContests = useMemo(
+    () =>
+      [...feed.contests, ...customContests].sort(
+        (a, b) => a.startTimeUtc - b.startTimeUtc
+      ),
+    [feed.contests, customContests]
+  );
+
+  const availableSites = useMemo(() => {
+    const set = new Set<string>(ALL_PLATFORMS);
+    for (const c of allContests) {
+      if (c.platform) set.add(c.platform);
+    }
+    return Array.from(set);
+  }, [allContests]);
+
   const bookmarkSet = useMemo(() => new Set(bookmarks), [bookmarks]);
 
   const counts = useMemo(() => {
@@ -179,16 +262,12 @@ export function ContestTrackerDashboard({
     let upcoming = 0;
     let next24h = 0;
     let past = 0;
-    const byPlatform: Record<Platform, number> = {
-      Codeforces: 0,
-      LeetCode: 0,
-      CodeChef: 0,
-      AtCoder: 0,
-      GeeksforGeeks: 0,
-      HackerRank: 0,
-    };
+    const byPlatform: Record<string, number> = {};
+    for (const site of availableSites) {
+      byPlatform[site] = 0;
+    }
 
-    for (const c of feed.contests) {
+    for (const c of allContests) {
       const st = getContestStatus(c, nowSec);
       if (st === 'live') {
         live += 1;
@@ -202,25 +281,25 @@ export function ContestTrackerDashboard({
       }
 
       if (st !== 'past') {
-        byPlatform[c.platform] += 1;
+        byPlatform[c.platform] = (byPlatform[c.platform] ?? 0) + 1;
       }
     }
 
     return {
-      total: feed.contests.length,
+      total: allContests.length,
       live,
       upcoming,
       next24h,
       past,
-      bookmarked: feed.contests.filter((c) => bookmarkSet.has(c.id)).length,
+      bookmarked: allContests.filter((c) => bookmarkSet.has(c.id)).length,
       byPlatform,
     };
-  }, [feed.contests, nowSec, bookmarkSet]);
+  }, [allContests, availableSites, nowSec, bookmarkSet]);
 
   const filteredContests = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
 
-    const list = feed.contests.filter((contest) => {
+    const list = allContests.filter((contest) => {
       if (selectedPlatform !== 'all' && contest.platform !== selectedPlatform) {
         return false;
       }
@@ -253,7 +332,7 @@ export function ContestTrackerDashboard({
       return a.startTimeUtc - b.startTimeUtc;
     });
   }, [
-    feed.contests,
+    allContests,
     selectedPlatform,
     searchQuery,
     statusFilter,
@@ -276,6 +355,15 @@ export function ContestTrackerDashboard({
             <Globe className="h-3.5 w-3.5 text-amber-500" />
             <span>{timeZone ?? 'UTC'}</span>
           </div>
+
+          <button
+            type="button"
+            onClick={() => setShowAddContestModal(true)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-semibold text-zinc-800 transition-colors hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:border-zinc-700"
+          >
+            <Plus className="h-3.5 w-3.5 text-amber-500" />
+            <span>Add Contest</span>
+          </button>
 
           <button
             type="button"
@@ -315,10 +403,16 @@ export function ContestTrackerDashboard({
         </>
       }
     >
+      <AddContestModal
+        isOpen={showAddContestModal}
+        onClose={() => setShowAddContestModal(false)}
+        onAdd={handleAddCustomContest}
+      />
+
       <CalendarConnectorModal
         isOpen={showCalendarModal}
         onClose={() => setShowCalendarModal(false)}
-        contests={feed.contests}
+        contests={allContests}
         bookmarkedIds={bookmarks}
         nowSec={nowSec}
         googleStatus={googleStatus}
@@ -560,8 +654,11 @@ export function ContestTrackerDashboard({
           </div>
         </div>
 
-        {/* Platform Pills */}
+        {/* Contest Site Filter Tabs */}
         <div className="flex flex-wrap items-center gap-2 border-t border-zinc-200 pt-3 dark:border-zinc-800/70">
+          <span className="mr-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+            Contest Site:
+          </span>
           <button
             type="button"
             onClick={() => setSelectedPlatform('all')}
@@ -571,11 +668,11 @@ export function ContestTrackerDashboard({
                 : 'border-zinc-200 bg-zinc-50 text-zinc-600 hover:border-zinc-300 hover:text-zinc-900 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400 dark:hover:border-zinc-700 dark:hover:text-zinc-200'
             }`}
           >
-            All Platforms
+            All Sites
           </button>
 
-          {ALL_PLATFORMS.map((platform) => {
-            const meta = PLATFORM_META[platform];
+          {availableSites.map((platform) => {
+            const meta = getPlatformMeta(platform);
             const isSelected = selectedPlatform === platform;
             return (
               <button
@@ -593,7 +690,7 @@ export function ContestTrackerDashboard({
                 <span className={`h-1.5 w-1.5 rounded-full ${meta.dotClass}`} />
                 <span>{platform}</span>
                 <span className="text-[10px] opacity-75">
-                  {counts.byPlatform[platform]}
+                  {counts.byPlatform[platform] ?? 0}
                 </span>
               </button>
             );
@@ -650,6 +747,7 @@ export function ContestTrackerDashboard({
                     isBookmarked={bookmarkSet.has(contest.id)}
                     onToggleBookmark={toggleBookmark}
                     googleConnected={googleStatus.connected}
+                    onDeleteCustom={handleDeleteCustomContest}
                   />
                 ))}
               </div>
@@ -678,6 +776,7 @@ export function ContestTrackerDashboard({
                 isBookmarked={bookmarkSet.has(contest.id)}
                 onToggleBookmark={toggleBookmark}
                 googleConnected={googleStatus.connected}
+                onDeleteCustom={handleDeleteCustomContest}
               />
             ))}
           </section>

@@ -3,9 +3,9 @@ import { ThemeProvider } from '@/components/ThemeProvider';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'CodePulse · CP & DSA Contest & Profile Tracker',
+  title: 'SyncCP · CP & DSA Contest & Profile Tracker',
   description:
-    'All-in-one competitive programming contest calendar, profile portfolio analytics, and calendar connector across Codeforces, LeetCode, CodeChef, AtCoder, GeeksforGeeks, and HackerRank.',
+    'All-in-one competitive programming contest calendar, profile analytics, and calendar connector across Codeforces, LeetCode, CodeChef, AtCoder, GeeksforGeeks, and HackerRank.',
 };
 
 export default function RootLayout({

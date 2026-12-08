@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Check, Copy, ExternalLink, Share2, X } from 'lucide-react';
+import { Check, Copy, Download, ExternalLink, Share2, X } from 'lucide-react';
 import { Platform } from '@/lib/contests/types';
 import {
   buildShareCardPath,
@@ -69,6 +69,7 @@ export function ShareCardModal({
     () => buildShareCardPath(effectiveConfig),
     [effectiveConfig]
   );
+  const ogImagePath = sharePath.replace(/^\/card/, '/api/card/og');
 
   if (!isOpen) return null;
 
@@ -255,15 +256,25 @@ export function ShareCardModal({
                 </button>
               </div>
 
-              <a
-                href={sharePath}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs font-semibold text-zinc-800 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800"
-              >
-                Open Shareable Card
-                <ExternalLink className="h-3.5 w-3.5" />
-              </a>
+              <div className="grid grid-cols-2 gap-2">
+                <a
+                  href={ogImagePath}
+                  download={`synccp-${effectiveConfig.username || 'card'}.png`}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-700 hover:bg-amber-500/20 dark:text-amber-300"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Card PNG
+                </a>
+                <a
+                  href={sharePath}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs font-semibold text-zinc-800 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800"
+                >
+                  Open Card
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              </div>
             </div>
           </div>
 

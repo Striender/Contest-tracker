@@ -232,7 +232,7 @@ export function ProfilesDashboard() {
 
   return (
     <WorkspaceShell
-      title="Coding Profile Portfolio"
+      title="Profile"
       subtitle="Unified ratings, solved counts, difficulty splits & topic mastery across platforms"
       rightSlot={
         <>
