@@ -29,6 +29,8 @@ export interface PlatformProfileStats {
   rankLabel: string | null;
   contestsAttended: number | null;
   totalSolved: number;
+  activeDays?: number;
+  activeDates?: string[];
   difficulty?: DifficultyBreakdown;
   ratingBuckets?: RatingBucketCount[];
   topics: TopicCount[];
@@ -40,7 +42,12 @@ export interface AggregatedProfilesResponse {
   summary: {
     connectedCount: number;
     totalSolved: number;
-    highestRating: { platform: Platform; rating: number } | null;
+    totalActiveDays: number;
+    highestRating: {
+      platform: Platform;
+      rating: number;
+      rankLabel?: string | null;
+    } | null;
     totalContestsAttended: number;
     combinedDifficulty: DifficultyBreakdown;
     topTopics: TopicCount[];

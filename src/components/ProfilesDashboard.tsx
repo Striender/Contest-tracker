@@ -11,6 +11,7 @@ import {
   Layers,
   Loader2,
   RefreshCw,
+  Share2,
   Sparkles,
   Trash2,
   Trophy,
@@ -20,9 +21,20 @@ import {
 import { PLATFORM_META } from '@/lib/contests/platforms';
 import { ALL_PLATFORMS, Platform } from '@/lib/contests/types';
 import { AggregatedProfilesResponse } from '@/lib/profiles/types';
+import { ShareCardMeta, ShareCardModal } from './ShareCardModal';
 import { WorkspaceShell } from './WorkspaceShell';
 
 const HANDLES_STORAGE_KEY = 'contest-tracker:profile-handles:v1';
+const SHARE_META_STORAGE_KEY = 'contest-tracker:share-card-meta:v1';
+
+const EMPTY_SHARE_META: ShareCardMeta = {
+  username: '',
+  displayName: '',
+  avatarUrl: '',
+  linkedinUrl: '',
+  otherTitle: '',
+  otherContent: '',
+};
 
 type HandleMap = Record<Platform, string>;
 
@@ -75,6 +87,8 @@ function readStoredHandles(): HandleMap {
 
 export function ProfilesDashboard() {
   const [handles, setHandles] = useState<HandleMap>(EMPTY_HANDLES);
+  const [shareMeta, setShareMeta] = useState<ShareCardMeta>(EMPTY_SHARE_META);
+  const [showShareModal, setShowShareModal] = useState(false);
   const [data, setData] = useState<AggregatedProfilesResponse | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -116,15 +130,42 @@ export function ProfilesDashboard() {
   useEffect(() => {
     const saved = readStoredHandles();
     const hasAny = ALL_PLATFORMS.some((p) => saved[p].trim().length > 0);
-    if (!hasAny) return;
 
     const id = window.setTimeout(() => {
-      setHandles(saved);
-      setEditorExpanded(false);
-      void syncProfiles(saved);
+      try {
+        const rawMeta = window.localStorage.getItem(SHARE_META_STORAGE_KEY);
+        if (rawMeta) {
+          const parsedMeta = JSON.parse(rawMeta) as Partial<ShareCardMeta>;
+          setShareMeta({
+            username: typeof parsedMeta.username === 'string' ? parsedMeta.username : '',
+            displayName: typeof parsedMeta.displayName === 'string' ? parsedMeta.displayName : '',
+            avatarUrl: typeof parsedMeta.avatarUrl === 'string' ? parsedMeta.avatarUrl : '',
+            linkedinUrl: typeof parsedMeta.linkedinUrl === 'string' ? parsedMeta.linkedinUrl : '',
+            otherTitle: typeof parsedMeta.otherTitle === 'string' ? parsedMeta.otherTitle : '',
+            otherContent: typeof parsedMeta.otherContent === 'string' ? parsedMeta.otherContent : '',
+          });
+        }
+      } catch {
+        // Ignore storage errors
+      }
+
+      if (hasAny) {
+        setHandles(saved);
+        setEditorExpanded(false);
+        void syncProfiles(saved);
+      }
     }, 0);
     return () => window.clearTimeout(id);
   }, [syncProfiles]);
+
+  const updateShareMeta = (next: ShareCardMeta) => {
+    setShareMeta(next);
+    try {
+      window.localStorage.setItem(SHARE_META_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore storage failures
+    }
+  };
 
   const saveHandles = (next: HandleMap) => {
     setHandles(next);
@@ -192,19 +233,38 @@ export function ProfilesDashboard() {
       title="Coding Profile Portfolio"
       subtitle="Unified ratings, solved counts, difficulty splits & topic mastery across platforms"
       rightSlot={
-        <button
-          type="button"
-          disabled={isLoading}
-          onClick={() => void syncProfiles(handles)}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 transition-colors hover:bg-amber-400 disabled:opacity-60"
-        >
-          <RefreshCw
-            className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`}
-          />
-          {isLoading ? 'Syncing...' : 'Refresh Stats'}
-        </button>
+        <>
+          <button
+            type="button"
+            onClick={() => setShowShareModal(true)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-700 transition-colors hover:bg-amber-500/20 dark:text-amber-300"
+          >
+            <Share2 className="h-3.5 w-3.5" />
+            Share Card
+          </button>
+
+          <button
+            type="button"
+            disabled={isLoading}
+            onClick={() => void syncProfiles(handles)}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 transition-colors hover:bg-amber-400 disabled:opacity-60"
+          >
+            <RefreshCw
+              className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`}
+            />
+            {isLoading ? 'Syncing...' : 'Refresh Stats'}
+          </button>
+        </>
       }
     >
+      <ShareCardModal
+        isOpen={showShareModal}
+        onClose={() => setShowShareModal(false)}
+        handles={handles}
+        meta={shareMeta}
+        onChangeMeta={updateShareMeta}
+        data={data}
+      />
       {/* Collapsible Connect Handles Bar */}
       <section className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-xs dark:border-zinc-800/90 dark:bg-[#18181b]">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -350,26 +410,43 @@ export function ProfilesDashboard() {
               </div>
 
               {/* Hero Stat Pill */}
-              <div className="mt-5 grid grid-cols-2 gap-2.5">
-                <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-950/70">
-                  <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                    Total Solved
+              <div className="mt-5 grid grid-cols-3 gap-2">
+                <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-2.5 dark:border-zinc-800 dark:bg-zinc-950/70">
+                  <span className="text-[10px] text-zinc-500 dark:text-zinc-400">
+                    Solved
                   </span>
-                  <p className="mt-0.5 text-xl font-extrabold text-zinc-900 dark:text-white">
+                  <p className="mt-0.5 text-lg font-extrabold text-zinc-900 dark:text-white">
                     {summary.totalSolved.toLocaleString('en-US')}
                   </p>
                 </div>
-                <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-950/70">
-                  <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                    Peak Rating
+                <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-2.5 dark:border-zinc-800 dark:bg-zinc-950/70">
+                  <span className="text-[10px] text-zinc-500 dark:text-zinc-400">
+                    Active Days
                   </span>
-                  <p className="mt-0.5 text-xl font-extrabold text-amber-600 dark:text-amber-300">
+                  <p className="mt-0.5 text-lg font-extrabold text-emerald-600 dark:text-emerald-300">
+                    {summary.totalActiveDays.toLocaleString('en-US')}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-2.5 dark:border-zinc-800 dark:bg-zinc-950/70">
+                  <span className="text-[10px] text-zinc-500 dark:text-zinc-400">
+                    Peak
+                  </span>
+                  <p className="mt-0.5 text-lg font-extrabold text-amber-600 dark:text-amber-300">
                     {summary.highestRating
                       ? summary.highestRating.rating.toLocaleString('en-US')
                       : '—'}
                   </p>
                 </div>
               </div>
+
+              <button
+                type="button"
+                onClick={() => setShowShareModal(true)}
+                className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-3 py-2 text-xs font-semibold text-zinc-950 transition-colors hover:bg-amber-400"
+              >
+                <Share2 className="h-3.5 w-3.5" />
+                Generate Shareable Card Link
+              </button>
 
               {/* Linked Handles List */}
               <div className="mt-5 flex flex-col gap-2 border-t border-zinc-200 pt-4 dark:border-zinc-800">
@@ -434,10 +511,13 @@ export function ProfilesDashboard() {
 
               <div className="flex flex-col gap-1 rounded-2xl border border-zinc-200 bg-white p-4 shadow-xs dark:border-zinc-800/90 dark:bg-[#18181b]">
                 <span className="text-xs text-zinc-500 dark:text-zinc-400">
-                  Platforms
+                  Active Days
                 </span>
                 <span className="text-2xl font-bold text-emerald-600 dark:text-emerald-300">
-                  {summary.connectedCount} / {ALL_PLATFORMS.length}
+                  {summary.totalActiveDays.toLocaleString('en-US')}
+                </span>
+                <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                  {summary.connectedCount}/{ALL_PLATFORMS.length} platforms
                 </span>
               </div>
 

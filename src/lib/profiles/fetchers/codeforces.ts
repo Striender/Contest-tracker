@@ -28,6 +28,7 @@ interface CfRatingResponse {
 interface CfStatusResponse {
   status: string;
   result?: Array<{
+    creationTimeSeconds?: number;
     verdict?: string;
     problem: {
       contestId?: number;
@@ -87,6 +88,7 @@ export async function fetchCodeforcesProfile(
   }
 
   const solvedKeys = new Set<string>();
+  const activeDatesSet = new Set<string>();
   const difficulty: DifficultyBreakdown = { easy: 0, medium: 0, hard: 0 };
   const bucketCounts = new Map<string, number>(
     CF_BUCKETS.map((b) => [b.label, 0])
@@ -97,6 +99,11 @@ export async function fetchCodeforcesProfile(
     const statusJson = (await statusRes.json()) as CfStatusResponse;
     if (statusJson.status === 'OK' && Array.isArray(statusJson.result)) {
       for (const sub of statusJson.result) {
+        if (typeof sub.creationTimeSeconds === 'number') {
+          activeDatesSet.add(
+            new Date(sub.creationTimeSeconds * 1000).toISOString().slice(0, 10)
+          );
+        }
         if (sub.verdict !== 'OK') continue;
         const p = sub.problem;
         const key = `${p.contestId ?? 'x'}-${p.index}-${p.name}`;
@@ -147,6 +154,8 @@ export async function fetchCodeforcesProfile(
     rankLabel: user.rank ?? null,
     contestsAttended,
     totalSolved: solvedKeys.size,
+    activeDays: activeDatesSet.size,
+    activeDates: Array.from(activeDatesSet),
     difficulty,
     ratingBuckets,
     topics,

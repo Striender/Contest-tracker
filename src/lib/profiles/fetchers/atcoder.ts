@@ -4,6 +4,7 @@ import { PlatformProfileStats } from '../types';
 interface AtCoderHistoryItem {
   IsRated: boolean;
   NewRating: number;
+  StartTime?: string;
 }
 
 interface KenkooooAcRankResponse {
@@ -77,6 +78,14 @@ export async function fetchAtCoderProfile(
         ? `AC Rank #${acRank.toLocaleString('en-US')}`
         : null;
 
+  const activeDates = Array.from(
+    new Set(
+      (Array.isArray(history) ? history : [])
+        .map((item) => item.StartTime?.slice(0, 10))
+        .filter((d): d is string => Boolean(d))
+    )
+  );
+
   return {
     platform: 'AtCoder',
     handle,
@@ -88,6 +97,8 @@ export async function fetchAtCoderProfile(
     rankLabel,
     contestsAttended: ratedEntries.length,
     totalSolved,
+    activeDays: activeDates.length,
+    activeDates,
     topics: [],
     fetchedAt: nowSec,
   };

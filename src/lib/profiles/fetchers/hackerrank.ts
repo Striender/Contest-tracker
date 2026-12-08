@@ -98,13 +98,20 @@ export async function fetchHackerRankProfile(
     }
   }
 
-  // Fallback solved estimate from submission history if badges report 0
+  // Fallback solved estimate + active dates from submission history
   let historySubmissions = 0;
+  const activeDates: string[] = [];
   if (historyRes && historyRes.ok) {
     const histJson = (await historyRes.json()) as Record<string, string | number>;
     if (histJson && typeof histJson === 'object') {
-      for (const val of Object.values(histJson)) {
-        historySubmissions += Number(val) || 0;
+      for (const [dateStr, val] of Object.entries(histJson)) {
+        const count = Number(val) || 0;
+        if (count > 0) {
+          historySubmissions += count;
+          if (/^\d{4}-\d{2}-\d{2}/.test(dateStr)) {
+            activeDates.push(dateStr.slice(0, 10));
+          }
+        }
       }
     }
   }
@@ -134,6 +141,8 @@ export async function fetchHackerRankProfile(
     rankLabel,
     contestsAttended: null,
     totalSolved,
+    activeDays: activeDates.length,
+    activeDates,
     topics: topics.sort((a, b) => b.count - a.count).slice(0, 10),
     fetchedAt: nowSec,
   };

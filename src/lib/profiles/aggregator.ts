@@ -84,9 +84,15 @@ export async function fetchAllProfiles(
     hard: 0,
   };
   const topicTotals = new Map<string, number>();
+  const mergedActiveDates = new Set<string>();
+  let fallbackActiveDaysMax = 0;
   let totalSolved = 0;
   let totalContestsAttended = 0;
-  let highestRating: { platform: Platform; rating: number } | null = null;
+  let highestRating: {
+    platform: Platform;
+    rating: number;
+    rankLabel?: string | null;
+  } | null = null;
   let codeforcesRatingBuckets: RatingBucketCount[] = [];
 
   for (const profile of profiles) {
@@ -94,11 +100,22 @@ export async function fetchAllProfiles(
     totalSolved += profile.totalSolved;
     totalContestsAttended += profile.contestsAttended ?? 0;
 
+    for (const dateStr of profile.activeDates ?? []) {
+      mergedActiveDates.add(dateStr);
+    }
+    if (typeof profile.activeDays === 'number') {
+      fallbackActiveDaysMax = Math.max(fallbackActiveDaysMax, profile.activeDays);
+    }
+
     if (
       typeof profile.rating === 'number' &&
       (!highestRating || profile.rating > highestRating.rating)
     ) {
-      highestRating = { platform: profile.platform, rating: profile.rating };
+      highestRating = {
+        platform: profile.platform,
+        rating: profile.rating,
+        rankLabel: profile.rankLabel,
+      };
     }
 
     if (profile.difficulty) {
@@ -134,6 +151,7 @@ export async function fetchAllProfiles(
     summary: {
       connectedCount: profiles.filter((p) => p.ok).length,
       totalSolved,
+      totalActiveDays: Math.max(mergedActiveDates.size, fallbackActiveDaysMax),
       highestRating,
       totalContestsAttended,
       combinedDifficulty,

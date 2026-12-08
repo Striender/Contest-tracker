@@ -18,6 +18,10 @@ interface LeetCodeProfileResponse {
         intermediate?: Array<{ tagName: string; problemsSolved: number }>;
         advanced?: Array<{ tagName: string; problemsSolved: number }>;
       };
+      userCalendar?: {
+        totalActiveDays?: number;
+        submissionCalendar?: string;
+      };
     } | null;
     userContestRanking?: {
       rating?: number;
@@ -57,6 +61,10 @@ const LEETCODE_PROFILE_QUERY = `
           tagName
           problemsSolved
         }
+      }
+      userCalendar {
+        totalActiveDays
+        submissionCalendar
       }
     }
     userContestRanking(username: $username) {
@@ -139,6 +147,26 @@ export async function fetchLeetCodeProfile(
     rankLabel = `Rank #${user.profile.ranking.toLocaleString('en-US')}`;
   }
 
+  const activeDatesSet = new Set<string>();
+  if (user.userCalendar?.submissionCalendar) {
+    try {
+      const cal = JSON.parse(user.userCalendar.submissionCalendar) as Record<
+        string,
+        number
+      >;
+      for (const [epochStr, count] of Object.entries(cal)) {
+        const epoch = Number(epochStr);
+        if (Number.isFinite(epoch) && count > 0) {
+          activeDatesSet.add(
+            new Date(epoch * 1000).toISOString().slice(0, 10)
+          );
+        }
+      }
+    } catch {
+      // Ignore malformed submission calendar
+    }
+  }
+
   return {
     platform: 'LeetCode',
     handle: user.username,
@@ -151,6 +179,11 @@ export async function fetchLeetCodeProfile(
     rankLabel,
     contestsAttended: contest?.attendedContestsCount ?? null,
     totalSolved,
+    activeDays: Math.max(
+      activeDatesSet.size,
+      user.userCalendar?.totalActiveDays ?? 0
+    ),
+    activeDates: Array.from(activeDatesSet),
     difficulty,
     topics,
     fetchedAt: nowSec,
